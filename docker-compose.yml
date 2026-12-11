@@ -12,6 +12,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./db/seed-full.sql:/docker-entrypoint-initdb.d/02-seed-full.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U support_user -d support_db"]
       interval: 5s
