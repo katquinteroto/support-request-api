@@ -4,14 +4,18 @@ Servicio REST construido en **Node.js + TypeScript estricto** bajo **Arquitectur
 
 ---
 
-## Despliegue en Vivo (AWS EC2)
+## Despliegue en Vivo (AWS)
 
-El sistema completo (Frontend React + Reverse Proxy Nginx, API REST en Node.js/TypeScript y base de datos PostgreSQL 16) se encuentra desplegado y operativo en AWS EC2:
+El frontend estático sale de un bucket S3 privado en `us-east-2` a través de Amazon CloudFront con Origin Access Control (OAC). La API y PostgreSQL 16 siguen en la instancia EC2 `i-0b350138f5e176275` (`support-request-prod`, IP `18.116.10.5`). CloudFront reenvía `/api/*` a Nginx en esa instancia, que hace de proxy hacia el puerto `4000`.
 
-* **Aplicación Web (Frontend + Proxy API):** http://18.116.10.5
-* **API REST (Vía Proxy Nginx):** http://18.116.10.5/api/support-requests
-* **API REST (Acceso directo puerto 4000):** http://18.116.10.5:4000/support-requests
+* **Aplicación web (HTTPS):** https://d4wv0dn726zfo.cloudfront.net
+* **API REST a través de CloudFront:** https://d4wv0dn726zfo.cloudfront.net/api/support-requests
+* **Aplicación en la instancia (HTTP):** http://18.116.10.5
+* **API REST vía Nginx en la instancia:** http://18.116.10.5/api/support-requests
+* **API REST (acceso directo puerto 4000):** http://18.116.10.5:4000/support-requests
 * **Health Check:** http://18.116.10.5:4000/health
+
+El bucket `support-request-frontend-352031151246` tiene Block Public Access, cifrado SSE-S3 y static website hosting con `index.html`. CloudFront (`EKNSV974I6N5X`, OAC `E2KU09N7TPPYKF`) usa el endpoint REST del bucket, no el endpoint de website: OAC no firma ese endpoint, y el acceso público directo responde `403`. La política del bucket admite `s3:GetObject` solo desde `cloudfront.amazonaws.com`, condicionado al ARN de esta distribución y al proyecto. HTTP redirige a HTTPS. El certificado es el predeterminado de `*.cloudfront.net`; el proyecto no tiene dominio ni certificado en ACM.
 
 Listado en vivo contra la API REST, con la semilla de PostgreSQL y la solicitud de verificación `req-879b4a52`:
 
@@ -94,7 +98,7 @@ El servidor inicia por defecto en http://localhost:4000.
 | `DATABASE_SSL` | `false` | Usa SSL hacia PostgreSQL cuando el valor es `true` |
 | `SIMULATED_LATENCY_MS` | `100` | Latencia artificial por petición en milisegundos (`0` para desactivar). Compose fija `80` |
 | `FAILURE_RATE_500` | `0` | Probabilidad entre 0 y 1 de fallos HTTP 500 aleatorios |
-| `ALLOWED_ORIGIN` | `*` | Origen CORS permitido (en producción, dominio de CloudFront/Amplify) |
+| `ALLOWED_ORIGIN` | `*` | Origen CORS permitido. El despliegue en vivo deja `*` para que respondan tanto CloudFront como la IP de la instancia |
 
 ---
 
@@ -211,7 +215,7 @@ docker run -p 4000:4000 -e PORT=4000 -e SIMULATED_LATENCY_MS=0 support-request-a
 
 ## Limitaciones Actuales
 
-* **Entorno de evaluación sobre HTTP sin TLS:** El despliegue en vivo (http://18.116.10.5:4000) opera sobre HTTP plano en IP pública para inspección directa, sin dominio ni certificados gestionados.
+* **API en HTTP en la instancia:** El puerto `4000` y el proxy Nginx siguen en `http://18.116.10.5`. El tramo CloudFront → EC2 de `/api/*` también va en HTTP, porque el puerto `443` de la instancia no presenta certificado. El frontend público sí termina TLS en CloudFront con el certificado predeterminado de `*.cloudfront.net` (mínimo TLS 1.0), sin dominio propio ni certificado en ACM.
 * **Sin autenticación por roles (RBAC):** Los endpoints están abiertos al cliente frontend de evaluación, sin verificación de tokens JWT ni aislamiento multi-tenant.
 * **Idempotencia acoplada a instancia única:** Las llaves `X-Idempotency-Key` se validan contra la instancia local o PostgreSQL, sin un almacén distribuido compartido entre múltiples réplicas.
 
@@ -219,4 +223,4 @@ docker run -p 4000:4000 -e PORT=4000 -e SIMULATED_LATENCY_MS=0 support-request-a
 
 * **Autenticación y autorización:** Integración con Amazon Cognito / OAuth2 JWT en API Gateway y control de permisos por rol de agente.
 * **Caché distribuido de idempotencia:** Incorporar Amazon ElastiCache (Redis) con TTL automático para coordinar llaves `X-Idempotency-Key` en despliegues horizontales multi-contenedor.
-* **Seguridad perimetral y observabilidad:** Terminación TLS 1.3 mediante CloudFront/ALB, reglas AWS WAF y exportación de trazas estructuradas hacia CloudWatch / OpenTelemetry.
+* **Dominio propio y perímetro:** Certificado público de ACM en `us-east-1` para CloudFront, política TLS 1.2 o superior, y una web ACL de AWS WAF. AWS Shield no está disponible en el plan Free del proyecto.
