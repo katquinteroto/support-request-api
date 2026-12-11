@@ -33,7 +33,7 @@ services:
       DATABASE_URL: postgresql://support_user:${POSTGRES_PASSWORD:-SupportPass2026!}@postgres:5432/support_db
       DATABASE_SSL: "false"
       SIMULATED_LATENCY_MS: "80"
-      FAILURE_RATE_500: "0"
+      FAILURE_RATE_500: ${FAILURE_RATE_500:-0}
       ALLOWED_ORIGIN: "*"
     ports:
       - "4000:4000"
