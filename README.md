@@ -4,6 +4,22 @@ Servicio REST construido en **Node.js + TypeScript estricto** bajo **Arquitectur
 
 ---
 
+## Despliegue en Vivo (AWS EC2)
+
+El sistema completo (Frontend React + Reverse Proxy Nginx, API REST en Node.js/TypeScript y base de datos PostgreSQL 16) se encuentra desplegado y operativo en AWS EC2:
+
+* **Aplicación Web (Frontend + Proxy API):** http://18.116.10.5
+* **API REST (Vía Proxy Nginx):** http://18.116.10.5/api/support-requests
+* **API REST (Acceso directo puerto 4000):** http://18.116.10.5:4000/support-requests
+* **Health Check:** http://18.116.10.5:4000/health
+
+### Repositorios Relacionados
+
+* **Frontend (`support-request-app`):** https://github.com/katquinteroto/support-request-app
+* **Backend (`support-request-api`):** https://github.com/katquinteroto/support-request-api
+
+---
+
 ## Características Principales
 
 * **Arquitectura Hexagonal estricta:** Separación entre dominio puro (`src/domain/`), casos de uso (`src/application/`), adaptadores de persistencia e interfaz HTTP (`src/infrastructure/`).
