@@ -167,9 +167,9 @@ export class PostgresSupportRequestRepository implements SupportRequestRepositor
          )
          VALUES (
            $1, $2, $3, $4, $5,
-           $6, $7, $8::timestamptz, $9::timestamptz,
-           CASE WHEN $7 = 'resolved' THEN NOW() ELSE NULL END,
-           CASE WHEN $7 = 'closed' THEN NOW() ELSE NULL END
+           $6, $7::varchar, $8::timestamptz, $9::timestamptz,
+           CASE WHEN $7::varchar = 'resolved' THEN NOW() ELSE NULL END,
+           CASE WHEN $7::varchar = 'closed' THEN NOW() ELSE NULL END
          )
          ON CONFLICT (id) DO UPDATE SET
            status = EXCLUDED.status,
