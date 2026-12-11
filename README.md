@@ -6,14 +6,16 @@ Servicio REST construido en **Node.js + TypeScript estricto** bajo **Arquitectur
 
 ## Despliegue en Vivo (AWS)
 
-El frontend estático sale de un bucket S3 privado en `us-east-2` a través de Amazon CloudFront con Origin Access Control (OAC). La API y PostgreSQL 16 siguen en la instancia EC2 `i-0b350138f5e176275` (`support-request-prod`, IP `18.116.10.5`). CloudFront reenvía `/api/*` a Nginx en esa instancia, que hace de proxy hacia el puerto `4000`.
+El frontend estático sale de un bucket S3 privado en `us-east-2` a través de Amazon CloudFront con Origin Access Control (OAC). La API y PostgreSQL 16 siguen en la instancia EC2 `i-0b350138f5e176275` (`support-request-prod`, IP `18.116.10.5`). El acceso público al puerto `4000` está cerrado: el security group `sg-04cadd11c64396c6f` solo admite ese puerto desde la prefix list `pl-06558ebbba1411a15` (rangos de salida `API_GATEWAY` de `us-east-2`). Amazon API Gateway HTTP API (`yujfwkeaea`) hace de `HTTP_PROXY` hacia `http://18.116.10.5:4000`. CloudFront sigue reenviando `/api/*` a Nginx en el puerto `80`.
 
 * **Aplicación web (HTTPS):** https://d4wv0dn726zfo.cloudfront.net
 * **API REST a través de CloudFront:** https://d4wv0dn726zfo.cloudfront.net/api/support-requests
+* **API REST a través de API Gateway:** https://yujfwkeaea.execute-api.us-east-2.amazonaws.com/production/support-requests
+* **Health Check (API Gateway):** https://yujfwkeaea.execute-api.us-east-2.amazonaws.com/production/health
 * **Aplicación en la instancia (HTTP):** http://18.116.10.5
 * **API REST vía Nginx en la instancia:** http://18.116.10.5/api/support-requests
-* **API REST (acceso directo puerto 4000):** http://18.116.10.5:4000/support-requests
-* **Health Check:** http://18.116.10.5:4000/health
+
+El stage `production` tiene despliegue automático, throttling de burst `100` y `50` solicitudes por segundo, y access logs en `/aws/apigateway/support-request-http-api` (retención de 14 días). Esos rangos de API Gateway cambian; si el proxy deja de llegar a la instancia, hay que refrescar la prefix list con el `ip-ranges.json` vigente.
 
 El bucket `support-request-frontend-352031151246` tiene Block Public Access, cifrado SSE-S3 y static website hosting con `index.html`. CloudFront (`EKNSV974I6N5X`, OAC `E2KU09N7TPPYKF`) usa el endpoint REST del bucket, no el endpoint de website: OAC no firma ese endpoint, y el acceso público directo responde `403`. La política del bucket admite `s3:GetObject` solo desde `cloudfront.amazonaws.com`, condicionado al ARN de esta distribución y al proyecto. HTTP redirige a HTTPS. El certificado es el predeterminado de `*.cloudfront.net`; el proyecto no tiene dominio ni certificado en ACM.
 
@@ -98,7 +100,7 @@ El servidor inicia por defecto en http://localhost:4000.
 | `DATABASE_SSL` | `false` | Usa SSL hacia PostgreSQL cuando el valor es `true` |
 | `SIMULATED_LATENCY_MS` | `100` | Latencia artificial por petición en milisegundos (`0` para desactivar). Compose fija `80` |
 | `FAILURE_RATE_500` | `0` | Probabilidad entre 0 y 1 de fallos HTTP 500 aleatorios |
-| `ALLOWED_ORIGIN` | `*` | Origen CORS permitido. El despliegue en vivo deja `*` para que respondan tanto CloudFront como la IP de la instancia |
+| `ALLOWED_ORIGIN` | `*` | Origen CORS permitido. El despliegue en vivo deja `*` para que respondan CloudFront, la IP de la instancia y API Gateway |
 
 ---
 
@@ -215,7 +217,7 @@ docker run -p 4000:4000 -e PORT=4000 -e SIMULATED_LATENCY_MS=0 support-request-a
 
 ## Limitaciones Actuales
 
-* **API en HTTP en la instancia:** El puerto `4000` y el proxy Nginx siguen en `http://18.116.10.5`. El tramo CloudFront → EC2 de `/api/*` también va en HTTP, porque el puerto `443` de la instancia no presenta certificado. El frontend público sí termina TLS en CloudFront con el certificado predeterminado de `*.cloudfront.net` (mínimo TLS 1.0), sin dominio propio ni certificado en ACM.
+* **Tramos internos en HTTP:** API Gateway termina TLS hacia el cliente y llama a la instancia por `http://18.116.10.5:4000`. El puerto `4000` no acepta `0.0.0.0/0`. CloudFront → Nginx (`/api` en el puerto `80`) también va en HTTP, porque el puerto `443` de la instancia no presenta certificado. El frontend público usa el certificado predeterminado de `*.cloudfront.net` (mínimo TLS 1.0), sin dominio propio ni certificado en ACM.
 * **Sin autenticación por roles (RBAC):** Los endpoints están abiertos al cliente frontend de evaluación, sin verificación de tokens JWT ni aislamiento multi-tenant.
 * **Idempotencia acoplada a instancia única:** Las llaves `X-Idempotency-Key` se validan contra la instancia local o PostgreSQL, sin un almacén distribuido compartido entre múltiples réplicas.
 
