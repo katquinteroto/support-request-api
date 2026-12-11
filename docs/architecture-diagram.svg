@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+  <rect width="1120" height="640" fill="#f8fafc" rx="12"/>
+  <text x="560" y="38" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">Arquitectura del Sistema — Mesa de Soporte Tecnológico</text>
+
+  <!-- Panel Izquierdo: Arquitectura Hexagonal -->
+  <rect x="24" y="60" width="520" height="552" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="284" y="90" text-anchor="middle" font-size="15" font-weight="700" fill="#0f766e">1. Arquitectura Hexagonal (Ports &amp; Adapters)</text>
+
+  <!-- Capa Presentación -->
+  <rect x="48" y="110" width="472" height="102" rx="8" fill="#f0fdfa" stroke="#5eead4"/>
+  <text x="64" y="132" font-size="13" font-weight="700" fill="#115e59">Capa de Presentación (React 19 + SCSS)</text>
+  <text x="64" y="154" font-size="12" fill="#334155">• SupportDashboardPage, CreateRequestModal, RequestDetailDrawer</text>
+  <text x="64" y="174" font-size="12" fill="#334155">• Hooks resilientes: useSupportRequests (AbortController)</text>
+  <text x="64" y="194" font-size="12" fill="#334155">• useRequestMutation (X-Idempotency-Key) + UseCasesContext</text>
+
+  <line x1="284" y1="212" x2="284" y2="236" stroke="#64748b" stroke-width="1.5"/>
+  <polygon points="284,242 279,233 289,233" fill="#64748b"/>
+
+  <!-- Capa Aplicación -->
+  <rect x="48" y="242" width="472" height="96" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="64" y="264" font-size="13" font-weight="700" fill="#1e40af">Capa de Aplicación (Casos de Uso y Puertos)</text>
+  <text x="64" y="286" font-size="12" fill="#334155">• Casos de Uso: List, Get, Create, Update SupportRequest</text>
+  <text x="64" y="306" font-size="12" fill="#334155">• Puerto de Salida: &lt;&lt;Interface&gt;&gt; SupportRequestPort</text>
+  <text x="64" y="324" font-size="12" fill="#334155">• Aislamiento total de detalles HTTP o almacenamiento</text>
+
+  <line x1="284" y1="338" x2="284" y2="362" stroke="#64748b" stroke-width="1.5"/>
+  <polygon points="284,368 279,359 289,359" fill="#64748b"/>
+
+  <!-- Capa Dominio -->
+  <rect x="48" y="368" width="472" height="96" rx="8" fill="#fefce8" stroke="#fde047"/>
+  <text x="64" y="390" font-size="13" font-weight="700" fill="#854d0e">Capa de Dominio (TypeScript Estricto Puro)</text>
+  <text x="64" y="412" font-size="12" fill="#334155">• Modelo SupportRequest, RequestStatus, RequestPriority</text>
+  <text x="64" y="432" font-size="12" fill="#334155">• Invariantes: canTransitionStatus(), validateCreate/UpdateRequest()</text>
+  <text x="64" y="450" font-size="12" fill="#334155">• Errores de dominio tipados: DomainError</text>
+
+  <!-- Capa Infraestructura -->
+  <rect x="48" y="484" width="472" height="108" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="64" y="506" font-size="13" font-weight="700" fill="#1e293b">Capa de Infraestructura (Adaptadores &amp; DI)</text>
+  <text x="64" y="528" font-size="12" fill="#334155">• Composition Root (container.ts) inyecta implementaciones</text>
+  <text x="64" y="548" font-size="12" fill="#334155">• HttpSupportRequestAdapter (API REST) &amp; InMemoryAdapter (Mock)</text>
+  <text x="64" y="568" font-size="12" fill="#334155">• Backend Node.js 22 + PostgreSQL 16 (Transacciones ACID)</text>
+
+  <!-- Panel Derecho: Arquitectura AWS -->
+  <rect x="576" y="60" width="520" height="552" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="836" y="90" text-anchor="middle" font-size="15" font-weight="700" fill="#0f766e">2. Arquitectura AWS (Producción Objetivo y Live EC2)</text>
+
+  <!-- Perímetro -->
+  <rect x="600" y="110" width="472" height="92" rx="8" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="616" y="132" font-size="13" font-weight="700" fill="#9a3412">Capa Perimetral y Seguridad</text>
+  <text x="616" y="154" font-size="12" fill="#334155">• Amazon Route 53 (DNS) → Amazon CloudFront (CDN + TLS 1.3)</text>
+  <text x="616" y="174" font-size="12" fill="#334155">• AWS WAF (Rate Limiting, reglas OWASP y protección DDoS)</text>
+
+  <line x1="836" y1="202" x2="836" y2="224" stroke="#64748b" stroke-width="1.5"/>
+  <polygon points="836,230 831,221 841,221" fill="#64748b"/>
+
+  <!-- Frontend & API Gateway -->
+  <rect x="600" y="230" width="472" height="92" rx="8" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="616" y="252" font-size="13" font-weight="700" fill="#166534">Distribución Estática y Puerta de Enlace API</text>
+  <text x="616" y="274" font-size="12" fill="#334155">• Amazon S3 (Bucket privado con OAC para SPA dist/)</text>
+  <text x="616" y="294" font-size="12" fill="#334155">• Amazon API Gateway (REST/HTTP API + Autorización JWT Cognito)</text>
+
+  <line x1="836" y1="322" x2="836" y2="344" stroke="#64748b" stroke-width="1.5"/>
+  <polygon points="836,350 831,341 841,341" fill="#64748b"/>
+
+  <!-- VPC Privada -->
+  <rect x="600" y="350" width="472" height="126" rx="8" fill="#eef2ff" stroke="#a5b4fc"/>
+  <text x="616" y="372" font-size="13" font-weight="700" fill="#3730a3">VPC Privada — Cómputo, Caché y Persistencia</text>
+  <text x="616" y="394" font-size="12" fill="#334155">• ECS Fargate / AWS Lambda (Servicio REST Node.js/TypeScript)</text>
+  <text x="616" y="414" font-size="12" fill="#334155">• Amazon ElastiCache Redis (Lock distribuido X-Idempotency-Key)</text>
+  <text x="616" y="434" font-size="12" fill="#334155">• Amazon RDS for PostgreSQL (Multi-AZ + Read Replica)</text>
+  <text x="616" y="454" font-size="12" fill="#334155">• Amazon CloudWatch (Logs estructurados, métricas y alarmas)</text>
+
+  <!-- Entorno Live EC2 -->
+  <rect x="600" y="492" width="472" height="100" rx="8" fill="#f8fafc" stroke="#0f766e" stroke-dasharray="5,3"/>
+  <text x="616" y="514" font-size="13" font-weight="700" fill="#0f766e">Entorno Desplegado en Vivo (http://18.116.10.5)</text>
+  <text x="616" y="536" font-size="12" fill="#334155">• AWS EC2 Ubuntu 26.04 LTS (resolute-26.04-amd64-server)</text>
+  <text x="616" y="556" font-size="12" fill="#334155">• Docker Compose: Nginx 1.27 (Proxy /api) + Node.js 22 + PostgreSQL 16</text>
+  <text x="616" y="576" font-size="12" fill="#334155">• Dataset semilla precargado y pruebas E2E operativas</text>
+</svg>

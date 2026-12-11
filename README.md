@@ -46,6 +46,23 @@ Listado en vivo contra la API REST, con la semilla de PostgreSQL y la solicitud 
 
 ---
 
+## Requisitos Previos
+
+* **Node.js:** v22.0.0 o superior (`npm` v10+)
+* **PostgreSQL:** v16+ (local o mediante contenedor Docker)
+* **Docker y Docker Compose:** v2.20+ (para ejecución orquestada con base de datos y semilla)
+
+## Instalación
+
+```bash
+git clone https://github.com/katquinteroto/support-request-api.git
+cd support-request-api
+npm install
+cp .env.example .env
+```
+
+Edita `.env` antes de arrancar. Si omites `DATABASE_URL`, la API usa el repositorio en memoria.
+
 ## Ejecución Local
 
 ```bash
@@ -55,15 +72,28 @@ npm run dev
 
 El servidor inicia por defecto en http://localhost:4000.
 
+## Comandos de Ejecución y Pruebas
+
+| Comando | Descripción |
+| :--- | :--- |
+| `npm run dev` | Inicia el servidor HTTP en modo desarrollo (http://localhost:4000) |
+| `npm test` | Ejecuta la suite automatizada con Vitest (`vitest run`) |
+| `npm run typecheck` | Valida el tipado estricto con TypeScript (`tsc --noEmit`) |
+| `npm run lint` | Ejecuta el análisis estático de código y reglas de arquitectura |
+| `npm run build` | Compila el código TypeScript a JavaScript productivo en `dist/` |
+| `docker compose up --build -d` | Levanta la API junto con PostgreSQL 16 y el dataset semilla inicial |
+
 ---
 
-## Variables de Entorno
+## Variables de Entorno (sin secretos reales)
 
-| Variable | Valor por defecto | Descripción |
+| Variable | Valor por defecto / Ejemplo seguro | Descripción |
 | :--- | :--- | :--- |
-| `PORT` | `4000` | Puerto de escucha HTTP |
-| `SIMULATED_LATENCY_MS` | `150` | Latencia artificial por petición en milisegundos (0 para desactivar) |
-| `FAILURE_RATE_500` | `0` | Probabilidad entre 0 y 1 de fallos 500 aleatorios |
+| `PORT` | `4000` | Puerto de escucha HTTP del servidor |
+| `DATABASE_URL` | `postgres://app_user:changeme@localhost:5432/support_db` | Cadena de conexión a PostgreSQL 16. Si se omite, usa almacenamiento en memoria. Con Docker Compose el puerto publicado en el host es `5433` |
+| `DATABASE_SSL` | `false` | Usa SSL hacia PostgreSQL cuando el valor es `true` |
+| `SIMULATED_LATENCY_MS` | `100` | Latencia artificial por petición en milisegundos (`0` para desactivar). Compose fija `80` |
+| `FAILURE_RATE_500` | `0` | Probabilidad entre 0 y 1 de fallos HTTP 500 aleatorios |
 | `ALLOWED_ORIGIN` | `*` | Origen CORS permitido (en producción, dominio de CloudFront/Amplify) |
 
 ---
@@ -170,3 +200,17 @@ El repositorio incluye un `Dockerfile` multi-etapa optimizado (`node:22-alpine`)
 docker build -t support-request-api .
 docker run -p 4000:4000 -e PORT=4000 -e SIMULATED_LATENCY_MS=0 support-request-api
 ```
+
+---
+
+## Limitaciones Actuales
+
+* **Entorno de evaluación sobre HTTP sin TLS:** El despliegue en vivo (http://18.116.10.5:4000) opera sobre HTTP plano en IP pública para inspección directa, sin dominio ni certificados gestionados.
+* **Sin autenticación por roles (RBAC):** Los endpoints están abiertos al cliente frontend de evaluación, sin verificación de tokens JWT ni aislamiento multi-tenant.
+* **Idempotencia acoplada a instancia única:** Las llaves `X-Idempotency-Key` se validan contra la instancia local o PostgreSQL, sin un almacén distribuido compartido entre múltiples réplicas.
+
+## Mejoras Futuras
+
+* **Autenticación y autorización:** Integración con Amazon Cognito / OAuth2 JWT en API Gateway y control de permisos por rol de agente.
+* **Caché distribuido de idempotencia:** Incorporar Amazon ElastiCache (Redis) con TTL automático para coordinar llaves `X-Idempotency-Key` en despliegues horizontales multi-contenedor.
+* **Seguridad perimetral y observabilidad:** Terminación TLS 1.3 mediante CloudFront/ALB, reglas AWS WAF y exportación de trazas estructuradas hacia CloudWatch / OpenTelemetry.
