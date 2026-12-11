@@ -13,6 +13,10 @@ El sistema completo (Frontend React + Reverse Proxy Nginx, API REST en Node.js/T
 * **API REST (Acceso directo puerto 4000):** http://18.116.10.5:4000/support-requests
 * **Health Check:** http://18.116.10.5:4000/health
 
+Listado en vivo contra la API REST, con la semilla de PostgreSQL y la solicitud de verificación `req-879b4a52`:
+
+![Mesa de Soporte Tecnológico desplegada en AWS EC2](docs/screenshots/live-aws.png)
+
 ### Repositorios Relacionados
 
 * **Frontend (`support-request-app`):** https://github.com/katquinteroto/support-request-app
