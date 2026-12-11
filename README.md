@@ -203,6 +203,12 @@ docker run -p 4000:4000 -e PORT=4000 -e SIMULATED_LATENCY_MS=0 support-request-a
 
 ---
 
+## Decisiones Técnicas
+
+* **Servidor HTTP nativo de Node.js (`node:http`) frente a frameworks externos (Express, Fastify o NestJS):** Se eligió `node:http` con enrutamiento tipado y validación estricta de esquemas sin dependencias externas para reducir la superficie de ataque, minimizar el tamaño de la imagen Docker (`node:22-alpine`) y mantener control total sobre cabeceras de seguridad, límites de payload (16 KB), `X-Idempotency-Key` y cierre elegante (`SIGTERM`/`SIGINT`).
+* **Persistencia dual (PostgreSQL 16 con `pg` + repositorio en memoria):** Permite ejecutar el servicio con transacciones ACID e idempotencia persistente en producción o Docker, o levantarlo de forma autónoma sin motor externo cuando no se define `DATABASE_URL`.
+* **Suite de pruebas con Vitest:** `npm test` ejecuta `vitest run`. Vitest está en `devDependencies`, así que la imagen de producción (`npm ci --omit=dev`) no lo incluye, y las pruebas siguen siendo deterministas y rápidas.
+
 ## Limitaciones Actuales
 
 * **Entorno de evaluación sobre HTTP sin TLS:** El despliegue en vivo (http://18.116.10.5:4000) opera sobre HTTP plano en IP pública para inspección directa, sin dominio ni certificados gestionados.
