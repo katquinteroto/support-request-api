@@ -73,6 +73,75 @@ curl -i http://localhost:4000/support-requests \
 
 ---
 
+## Pruebas de Resiliencia, Simulación de Fallos HTTP y Validación de Idempotencia
+
+El backend incluye mecanismos deterministas y probabilísticos para verificar que el cliente web (`support-request-app`) preserve borradores locales y reintente mutaciones de forma segura sin duplicar registros en PostgreSQL.
+
+### 1. Simulación determinista por cabecera (`X-Simulate-Error`)
+
+Permite forzar respuestas HTTP `400`, `404` o `500` antes de ejecutar lógica de negocio o escritura en base de datos:
+
+```bash
+# Simular caída del servidor (HTTP 500) en lectura
+curl -i http://localhost:4000/support-requests \
+  -H "X-Simulate-Error: 500"
+
+# Simular fallo HTTP 500 al crear una solicitud (sin escritura parcial en PostgreSQL)
+curl -i -X POST http://localhost:4000/support-requests \
+  -H "Content-Type: application/json" \
+  -H "X-Idempotency-Key: idem-test-500-01" \
+  -H "X-Simulate-Error: 500" \
+  -d '{
+    "title": "Prueba de resiliencia ante fallo 500",
+    "description": "Verificando que el backend rechaza con 500 y no persiste registros incompletos.",
+    "customer": "FinTech Andina S.A.S.",
+    "priority": "high"
+  }'
+```
+
+### 2. Prueba End-to-End con Frontend y PostgreSQL (`FAILURE_RATE_500`)
+
+Para comprobar el flujo completo de recuperación desde la interfaz de usuario:
+
+1. Activar inyección de fallos transitorios (50 % de probabilidad):
+
+```bash
+FAILURE_RATE_500=0.5 docker compose up -d api
+```
+
+2. Ejecutar el flujo en el navegador (`http://localhost:5173` con `VITE_USE_MOCK=false`):
+
+- Abrir las DevTools (Network), pulsar **+ Nueva solicitud** y enviar el formulario.
+- Cuando la petición responda `500 Internal Server Error`, confirmar que el formulario conserva los datos ingresados y registrar el valor de la cabecera `X-Idempotency-Key`.
+- Reintentar el envío hasta obtener `201 Created` y verificar que el cliente reutilizó exactamente la misma `X-Idempotency-Key`.
+
+3. Verificar unicidad en PostgreSQL y restaurar operación normal:
+
+```bash
+docker exec support-postgres psql -U support_user -d support_db \
+  -c "SELECT id, title, status, created_at FROM support_requests ORDER BY created_at DESC LIMIT 5;"
+
+FAILURE_RATE_500=0 docker compose up -d api
+```
+
+### 3. Verificación directa de Idempotencia (`X-Idempotency-Key`)
+
+Al enviar dos peticiones `POST` idénticas con la misma clave de idempotencia, la segunda devuelve `201 Created` con el mismo `id` original sin insertar una fila adicional:
+
+```bash
+curl -s -X POST http://localhost:4000/support-requests \
+  -H "Content-Type: application/json" \
+  -H "X-Idempotency-Key: idem-unique-check-99" \
+  -d '{
+    "title": "Validación de unicidad en PostgreSQL",
+    "description": "Confirmación de respuesta idempotente ante reintentos de red.",
+    "customer": "FinTech Andina S.A.S.",
+    "priority": "medium"
+  }'
+```
+
+---
+
 ## Despliegue en AWS
 
 El repositorio incluye un `Dockerfile` multi-etapa optimizado (`node:22-alpine`) listo para desplegar en AWS App Runner, Amazon ECS Fargate o Amazon EC2:
